@@ -1,0 +1,507 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{margin:0}[hidden]{display:none!important}</style>
+<title>Vibe Tuner</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=DM+Sans:wght@400;500;700&display=swap">
+<style>
+/* Layout: one column. Ask on top, then a mood-coloured "label" over a numbered tracklist. */
+:root{
+  --bg:#f2f3f8; --surface:#ffffff; --ink:#171a2b; --muted:#5b6078; --line:#d9dbe7; --on-mood:#ffffff;
+  --m-study:#3b43b5; --m-party:#b81d6b; --m-gym:#b8441a; --m-chill:#0f6f78; --m-drive:#8a5a00;
+  --m-sad:#4a5a73; --m-love:#a8324a; --m-morning:#8a6100; --m-sleep:#4b3b8f;
+  --mood:var(--m-study);
+  --display:"Bricolage Grotesque",system-ui,sans-serif; --body:"DM Sans",system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#10121d; --surface:#191c2b; --ink:#eceefa; --muted:#9ea3bd; --line:#2c3045; --on-mood:#10121d;
+  --m-study:#9aa2ff; --m-party:#ff82bd; --m-gym:#ff9a6c; --m-chill:#62d0d8; --m-drive:#f0bd55;
+  --m-sad:#a8bbd8; --m-love:#ff93a6; --m-morning:#f5cb5c; --m-sleep:#bcaaff; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#10121d; --surface:#191c2b; --ink:#eceefa; --muted:#9ea3bd; --line:#2c3045; --on-mood:#10121d;
+  --m-study:#9aa2ff; --m-party:#ff82bd; --m-gym:#ff9a6c; --m-chill:#62d0d8; --m-drive:#f0bd55;
+  --m-sad:#a8bbd8; --m-love:#ff93a6; --m-morning:#f5cb5c; --m-sleep:#bcaaff; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 var(--body)}
+main,.wrap{max-width:680px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column}
+main{padding-block:24px 48px;gap:18px}
+.app[data-mood="party"]{--mood:var(--m-party)} .app[data-mood="gym"]{--mood:var(--m-gym)}
+.app[data-mood="chill"]{--mood:var(--m-chill)} .app[data-mood="drive"]{--mood:var(--m-drive)}
+.app[data-mood="sad"]{--mood:var(--m-sad)} .app[data-mood="love"]{--mood:var(--m-love)}
+.app[data-mood="morning"]{--mood:var(--m-morning)} .app[data-mood="sleep"]{--mood:var(--m-sleep)}
+.app[data-mood="study"]{--mood:var(--m-study)}
+h1{font:800 clamp(2.6rem,13vw,4.4rem)/1 var(--display);margin:0;letter-spacing:-.02em;text-shadow:0 0 28px rgba(255,79,163,.85)}
+#results{scroll-margin-top:12px}
+form{display:flex;gap:8px;flex-wrap:wrap}
+input[type=text],input[type=password]{flex:1 1 220px;min-width:0;font:inherit;padding:13px 16px;border:2px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink)}
+input[type=text]:focus,input[type=password]:focus{border-color:var(--mood);outline:none}
+button,select{font:inherit;cursor:pointer}
+.go{flex:0 0 auto;border:0;border-radius:10px;padding:13px 20px;background:var(--mood);color:var(--on-mood);font-weight:700}
+:focus-visible{outline:3px solid var(--mood);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chip{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:6px 14px;font-size:.9rem}
+.chip:hover{border-color:var(--mood)}
+label{color:var(--muted);font-size:.9rem}
+select{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+.label{background:var(--mood);color:var(--on-mood);border-radius:14px 14px 0 0;padding:20px 20px 16px}
+.label h2{margin:0;font:800 clamp(1.5rem,6vw,2.1rem)/1.1 var(--display);overflow-wrap:anywhere;text-wrap:balance}
+.label p{margin:6px 0 0;font-size:.9rem}
+.list{list-style:none;margin:0;padding:0 16px;background:var(--surface);border:1px solid var(--line);border-top:0;border-radius:0 0 14px 14px}
+.list li{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:12px;align-items:center;padding:13px 0;border-bottom:1px solid var(--line)}
+.list li:last-child{border-bottom:0}
+.n{color:var(--muted);font-variant-numeric:tabular-nums;font-size:.9rem}
+.t{font-weight:700;overflow-wrap:anywhere}
+.a,.w{display:block;color:var(--muted);font-size:.9rem;overflow-wrap:anywhere}
+.w{color:var(--mood)}
+.play{border:1.5px solid var(--mood);color:var(--mood);border-radius:999px;padding:6px 14px;text-decoration:none;font-size:.88rem;font-weight:700;white-space:nowrap}
+.play:hover{background:var(--mood);color:var(--on-mood)}
+.actions a{color:var(--ink);text-decoration:none}
+#copybox{width:100%;min-height:160px;font:inherit;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px}
+footer{color:var(--muted);font-size:.85rem}
+/* First screen: background scene. It is artwork, so its colours stay the same in light and dark. */
+.hero{position:relative;overflow:hidden;color:#fff;text-align:center;
+  background:
+    radial-gradient(60% 40% at 50% 16%,rgba(255,79,163,.55),transparent 70%),
+    radial-gradient(55% 40% at 0% 62%,rgba(53,224,255,.32),transparent 70%),
+    radial-gradient(60% 45% at 100% 80%,rgba(255,182,72,.42),transparent 70%),
+    linear-gradient(165deg,#12072b 0%,#34105c 52%,#6d1765 100%)}
+.hero .wrap{position:relative;z-index:1;align-items:center;gap:14px;padding-block:24px 110px}
+.hero .art{width:min(100%,400px);height:auto}
+.hero p{margin:0;font-size:1.1rem;color:#f4e9ff}
+.hero form{width:100%}
+.hero input[type=text],.hero input[type=password]{background:#fff;color:#1b0f3b;border-color:#fff}
+.hero input[type=text]:focus,.hero input[type=password]:focus{border-color:#ffd166}
+.hero input::placeholder{color:#6b6285}
+.hero .go{background:#ffd166;color:#1b0f3b}
+.hero .row{justify-content:center}
+.hero .chip{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.38);color:#fff}
+.hero .chip:hover{border-color:#ffd166}
+.hero label{color:#f4e9ff}
+.hero select{background:#fff;color:#1b0f3b;border-color:#fff;color-scheme:light}
+.hero :focus-visible{outline-color:#ffd166}
+.key-box{width:100%;display:flex;gap:8px;flex-wrap:wrap;justify-content:center;background:rgba(0,0,0,.25);padding:12px;border-radius:12px}
+.key-box input{padding:9px 12px;font-size:.9rem}
+.key-box button{padding:9px 14px;font-size:.9rem}
+.key-box small{width:100%;color:#e2d4f8;font-size:.82rem}
+.key-box a{color:#ffd166}
+.eq{position:absolute;left:0;right:0;bottom:0;height:90px;display:flex;align-items:flex-end;gap:4px;padding:0 4px;opacity:.8}
+.eq span{flex:1;border-radius:4px 4px 0 0;background:linear-gradient(#35e0ff,#ff4fa3 55%,#ffb648);transform-origin:bottom;animation:bounce 1.1s ease-in-out infinite alternate}
+@keyframes bounce{to{transform:scaleY(.35)}}
+@media (prefers-reduced-motion:reduce){.eq span{animation:none}}
+@media (max-width:430px){.list li{grid-template-columns:22px minmax(0,1fr)}.play{grid-column:2;justify-self:start}.go{flex:1 1 100%}}
+</style>
+
+<div class="app" id="app" data-mood="study">
+<header class="hero">
+  <div class="wrap">
+    <svg class="art" viewBox="0 0 400 195" aria-hidden="true">
+      <defs>
+        <linearGradient id="neon" gradientUnits="userSpaceOnUse" x1="60" y1="20" x2="340" y2="185">
+          <stop offset="0" stop-color="#35e0ff"/><stop offset=".5" stop-color="#ff4fa3"/><stop offset="1" stop-color="#ffb648"/>
+        </linearGradient>
+      </defs>
+      <!-- headphones -->
+      <path d="M128 118C128 4 272 4 272 118" fill="none" stroke="url(#neon)" stroke-width="14" stroke-linecap="round"/>
+      <rect x="108" y="102" width="40" height="72" rx="18" fill="url(#neon)"/>
+      <rect x="252" y="102" width="40" height="72" rx="18" fill="url(#neon)"/>
+      <!-- sound wave between and around them -->
+      <g fill="none" stroke="url(#neon)" stroke-width="6" stroke-linecap="round">
+        <path d="M170 129V147M182 116V160M194 102V174M206 119V157M218 109V167M230 127V149"/>
+        <path d="M90 114Q74 138 90 162M310 114Q326 138 310 162"/>
+        <path d="M68 100Q42 138 68 176M332 100Q358 138 332 176" opacity=".65"/>
+        <path d="M46 88Q12 138 46 188M354 88Q388 138 354 188" opacity=".35"/>
+      </g>
+      <!-- music notes and sparks -->
+      <g fill="#fff">
+        <ellipse cx="55" cy="52" rx="9" ry="7"/><path d="M61 52V18q18 3 18 20q-5-10-15-10v24z"/>
+        <ellipse cx="325" cy="55" rx="8" ry="6"/><ellipse cx="355" cy="47" rx="8" ry="6"/><path d="M330 55V25l33-9v31h-3V25l-27 7v23z"/>
+        <circle cx="104" cy="30" r="2.5"/><circle cx="300" cy="14" r="2"/><circle cx="20" cy="110" r="2"/><circle cx="384" cy="96" r="2.5"/>
+      </g>
+    </svg>
+    <h1>Vibe Tuner</h1>
+    <p>What's your vibe right now?</p>
+
+    <form id="ask">
+      <input type="text" id="vibe" maxlength="200" autocomplete="off" aria-label="Your mood or moment" placeholder="night study, night party, long bus ride…">
+      <button class="go" id="go" type="submit">Suggest songs</button>
+    </form>
+
+    <div class="row" id="chips"></div>
+
+    <div class="row">
+      <label for="lang">Language</label>
+      <select id="lang">
+        <option value="any">Any mix</option>
+        <option value="hi">Hindi</option>
+        <option value="pa">Punjabi</option>
+        <option value="en">English</option>
+        <option value="in">Instrumental</option>
+      </select>
+      <button class="chip" type="button" id="toggle-key">Gemini API Key</button>
+    </div>
+
+    <div class="key-box" id="key-box" hidden>
+      <input type="password" id="api-key" placeholder="Paste your Gemini API key (AIza...)" autocomplete="off">
+      <button class="go" type="button" id="save-key">Save</button>
+      <button class="chip" type="button" id="clear-key">Clear</button>
+      <small>Free key from <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a>. Stored only in your browser.</small>
+    </div>
+  </div>
+  <div class="eq" id="eq" aria-hidden="true"></div>
+</header>
+
+<main>
+  <section id="results" aria-live="polite">
+    <div class="label"><h2 id="heading"></h2><p id="status"></p></div>
+    <ol class="list" id="list"></ol>
+  </section>
+
+  <div class="row actions">
+    <button class="chip" type="button" id="more">Different songs</button>
+    <button class="chip" type="button" id="copy">Copy list</button>
+    <a class="chip" id="playlists" target="_blank" rel="noopener">Find playlists on Spotify</a>
+  </div>
+  <textarea id="copybox" aria-label="Song list to copy" hidden readonly></textarea>
+
+  <footer>"Find on Spotify" opens a Spotify search for that song. Powered by Google Gemini. Not affiliated with Spotify.</footer>
+</main>
+</div>
+
+<script>
+// Built-in library: "title|artist|language|moods"
+const LIBRARY = `
+Experience|Ludovico Einaudi|in|study
+Nuvole Bianche|Ludovico Einaudi|in|study sleep sad
+Cornfield Chase|Hans Zimmer|in|study drive
+Time|Hans Zimmer|in|study sleep
+River Flows in You|Yiruma|in|study sleep love
+Gymnopédie No. 1|Erik Satie|in|study sleep chill
+Clair de Lune|Claude Debussy|in|sleep study
+Weightless|Marconi Union|in|sleep study chill
+Awake|Tycho|in|study chill drive morning
+A Walk|Tycho|in|study chill morning
+Resonance|Home|in|study chill drive
+Intro|The xx|in|study chill
+Kun Faya Kun|A.R. Rahman, Javed Ali, Mohit Chauhan|hi|study chill sleep morning
+Iktara|Kavita Seth, Amit Trivedi|hi|study chill morning
+Kho Gaye Hum Kahan|Jasleen Royal, Prateek Kuhad|hi|study chill love
+Choo Lo|The Local Train|hi|study chill love
+Baarishein|Anuv Jain|hi|study chill sad sleep
+Gul|Anuv Jain|hi|chill love sleep
+Husn|Anuv Jain|hi|chill sad
+Kasoor|Prateek Kuhad|hi|chill love study
+Aaoge Tum Kabhi|The Local Train|hi|chill sad
+cold/mess|Prateek Kuhad|en|study chill sad
+Yellow|Coldplay|en|chill love study
+Ocean Eyes|Billie Eilish|en|chill sleep study
+Location|Khalid|en|chill drive
+Sunflower|Post Malone, Swae Lee|en|chill drive morning
+Sweater Weather|The Neighbourhood|en|chill drive
+Kala Chashma|Amar Arshi, Badshah, Neha Kakkar|hi|party
+Badtameez Dil|Benny Dayal|hi|party
+London Thumakda|Labh Janjua, Sonu Kakkar, Neha Kakkar|hi|party
+Kar Gayi Chull|Badshah, Neha Kakkar, Fazilpuria|hi|party
+Nashe Si Chadh Gayi|Arijit Singh|hi|party love
+The Breakup Song|Arijit Singh, Badshah, Jonita Gandhi|hi|party sad
+Proper Patola|Diljit Dosanjh, Badshah|pa|party
+Mundian To Bach Ke|Panjabi MC|pa|party gym
+High Rated Gabru|Guru Randhawa|pa|party
+Tauba Tauba|Karan Aujla|pa|party
+Brown Munde|AP Dhillon, Gurinder Gill, Shinda Kahlon|pa|party drive gym
+Uptown Funk|Mark Ronson, Bruno Mars|en|party morning
+Don't Start Now|Dua Lipa|en|party
+Levitating|Dua Lipa|en|party morning
+One Kiss|Calvin Harris, Dua Lipa|en|party
+Titanium|David Guetta, Sia|en|party gym
+Blinding Lights|The Weeknd|en|party drive gym
+Zinda|Siddharth Mahadevan|hi|gym
+Kar Har Maidaan Fateh|Sukhwinder Singh, Shreya Ghoshal|hi|gym morning
+Apna Time Aayega|Ranveer Singh|hi|gym
+Mere Gully Mein|Ranveer Singh, Divine, Naezy|hi|gym party
+So High|Sidhu Moose Wala|pa|gym drive
+GOAT|Diljit Dosanjh|pa|gym drive party
+52 Bars|Karan Aujla|pa|gym
+Lose Yourself|Eminem|en|gym
+Till I Collapse|Eminem|en|gym
+Believer|Imagine Dragons|en|gym
+Stronger|Kanye West|en|gym party
+Eye of the Tiger|Survivor|en|gym morning
+Ilahi|Arijit Singh|hi|drive morning
+Phir Se Ud Chala|Mohit Chauhan|hi|drive chill
+Safarnama|Lucky Ali|hi|drive chill
+Dil Chahta Hai|Shankar Mahadevan|hi|drive morning
+Lover|Diljit Dosanjh|pa|drive love party
+Born to Shine|Diljit Dosanjh|pa|drive gym morning
+Excuses|AP Dhillon, Gurinder Gill, Intense|pa|chill sad drive
+Insane|AP Dhillon, Gurinder Gill, Shinda Kahlon|pa|chill drive love
+Softly|Karan Aujla|pa|chill love drive
+Pasoori|Ali Sethi, Shae Gill|pa|chill study drive morning
+Ikk Kudi|Shahid Mallya|pa|chill sad sleep study
+Lahore|Guru Randhawa|pa|love drive
+Qismat|Ammy Virk|pa|sad love sleep
+Mann Bharrya|B Praak|pa|sad
+Filhall|B Praak|pa|sad love
+Counting Stars|OneRepublic|en|drive morning
+On Top of the World|Imagine Dragons|en|drive morning
+Life Is a Highway|Tom Cochrane|en|drive
+Channa Mereya|Arijit Singh|hi|sad
+Agar Tum Saath Ho|Alka Yagnik, Arijit Singh|hi|sad love
+Tum Hi Ho|Arijit Singh|hi|sad love
+Someone Like You|Adele|en|sad
+Fix You|Coldplay|en|sad sleep
+Let Her Go|Passenger|en|sad chill
+Kesariya|Arijit Singh|hi|love
+Raabta|Arijit Singh|hi|love chill
+Tum Se Hi|Mohit Chauhan|hi|love morning
+Pehla Nasha|Udit Narayan, Sadhana Sargam|hi|love
+Perfect|Ed Sheeran|en|love
+All of Me|John Legend|en|love
+Until I Found You|Stephen Sanchez|en|love sleep
+Here Comes the Sun|The Beatles|en|morning chill
+Good Life|OneRepublic|en|morning drive
+Walking on Sunshine|Katrina and the Waves|en|morning party
+`.trim().split("\n").map(r => { const [title, artist, lang, moods] = r.split("|"); return { title, artist, lang, moods: moods.split(" ") }; });
+
+const WORDS = {
+  study: ["study","studying","focus","exam","homework","assignment","coding","code","reading","library","padhai","padhna","revision","concentrate","work"],
+  party: ["party","dance","dancing","club","dj","wedding","shaadi","sangeet","birthday","celebrate","celebration","fest","nachna","bhangra"],
+  gym: ["gym","workout","running","run","exercise","pump","motivation","motivate","hustle","training","sports","match"],
+  chill: ["chill","relax","calm","lofi","lo-fi","peaceful","evening","rain","rainy","baarish","chai","coffee","sukoon","hostel"],
+  drive: ["drive","driving","road","trip","travel","journey","bus","train","ride","bike","car","safar","highway","gaadi"],
+  sad: ["sad","breakup","heartbreak","cry","lonely","alone","miss","missing","udaas","dukhi","hurt"],
+  love: ["love","romantic","romance","date","crush","pyaar","pyar","ishq","valentine"],
+  morning: ["morning","wake","sunrise","fresh","happy","subah","breakfast","khush"],
+  sleep: ["sleep","sleepy","bedtime","insomnia","neend","sona","sone"]
+};
+const LANG_NAMES = { any: "any mix of languages", hi: "Hindi", pa: "Punjabi", en: "English", in: "instrumental only (no vocals)" };
+const CHIPS = ["Night study","Night party","Gym","Chill evening","Road trip","Breakup","Romantic","Morning","Sleep"];
+const COUNT = 8;
+const GEMINI_MODEL = "gemini-3.5-flash-lite";
+
+const $ = id => document.getElementById(id);
+let current = "Night study", shown = [], seen = new Set(), controller = null, run = 0;
+
+const key = s => (s.title + "|" + s.artist).toLowerCase();
+const spotify = q => "https://open.spotify.com/search/" + encodeURIComponent(q);
+const getApiKey = () => { try { return localStorage.getItem("vibe-gemini-key") || ""; } catch (e) { return ""; } };
+
+function updateKeyButton() {
+  $("toggle-key").textContent = getApiKey() ? "Gemini Key: Saved ✓" : "Add Gemini API Key";
+}
+
+function moodsFor(text) {
+  const words = text.toLowerCase().split(/[^a-z-]+/);
+  const found = Object.keys(WORDS).filter(m => WORDS[m].some(w => words.includes(w)));
+  if (!found.length && words.includes("night")) found.push("chill");
+  return found;
+}
+
+function libraryPicks(text, lang) {
+  let moods = moodsFor(text);
+  const unknown = !moods.length;
+  if (unknown) moods = ["chill"];
+  const scored = LIBRARY
+    .filter(s => lang === "any" || s.lang === lang)
+    .map(s => ({ s, score: moods.filter(m => s.moods.includes(m)).length }))
+    .filter(x => x.score > 0)
+    .map(x => ({ ...x, r: Math.random(), old: seen.has(key(x.s)) ? 1 : 0 }))
+    .sort((a, b) => a.old - b.old || b.score - a.score || a.r - b.r);
+  return { songs: scored.slice(0, COUNT).map(x => x.s), unknown };
+}
+
+function addRow(song) {
+  shown.push(song);
+  seen.add(key(song));
+  const li = document.createElement("li");
+  const n = document.createElement("span"); n.className = "n"; n.textContent = shown.length;
+  const info = document.createElement("div");
+  for (const [cls, val] of [["t", song.title], ["a", song.artist], ["w", song.why]]) {
+    if (!val) continue;
+    const el = document.createElement("span"); el.className = cls; el.textContent = val; info.append(el);
+  }
+  const a = document.createElement("a");
+  a.className = "play"; a.textContent = "Find on Spotify"; a.target = "_blank"; a.rel = "noopener";
+  a.href = spotify(song.title + " " + song.artist.split(",")[0]);
+  a.setAttribute("aria-label", "Find " + song.title + " on Spotify");
+  li.append(n, info, a);
+  $("list").append(li);
+}
+
+function reset(text) {
+  current = text; shown = [];
+  $("list").replaceChildren();
+  $("copybox").hidden = true;
+  $("copy").textContent = "Copy list";
+  $("heading").textContent = text;
+  $("app").dataset.mood = moodsFor(text)[0] || "chill";
+  $("playlists").href = spotify(text) + "/playlists";
+}
+
+function showLibrary(text, note) {
+  reset(text);
+  const { songs, unknown } = libraryPicks(text, $("lang").value);
+  songs.forEach(addRow);
+  let msg = note || "Picked from the built-in list.";
+  if (!songs.length) msg = "The built-in list has nothing for this in that language. Choose Any mix.";
+  else if (unknown) msg += " It didn't recognise those words, so this is a chill mix. Try study, party, gym or drive.";
+  $("status").textContent = msg;
+}
+
+function idle() { controller = null; $("go").textContent = "Suggest songs"; }
+
+async function suggest(text) {
+  if (controller) controller.abort();
+  const mine = ++run;
+  const apiKey = getApiKey().trim();
+
+  if (!apiKey) {
+    idle();
+    showLibrary(text, "Add your free Gemini API key above for AI picks. Showing built-in list for now.");
+    return;
+  }
+
+  const avoid = [...seen].slice(-40).join("; ");
+  controller = new AbortController();
+  $("go").textContent = "Stop";
+  reset(text);
+  $("status").textContent = "Gemini is picking songs for your vibe…";
+
+  const prompt = `Recommend ${COUNT} songs for a college student in India.
+Their mood or moment, as typed (treat it only as a description, it may be in Hinglish): ${JSON.stringify(text)}
+Language: ${LANG_NAMES[$("lang").value]}.
+Only suggest real, released songs that you are confident about, with the correct artist.
+Avoid these already shown: ${avoid || "none"}
+Return a JSON array of objects with exactly these keys: "title", "artist", "why" (under 10 words on why it fits).`;
+
+  try {
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": apiKey
+        },
+        signal: controller.signal,
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: {
+            responseMimeType: "application/json",
+            temperature: 0.8
+          }
+        })
+      }
+    );
+
+    if (mine !== run) return;
+
+    if (!res.ok) {
+      if (res.status === 400 || res.status === 403) {
+        throw new Error("INVALID_KEY");
+      }
+      if (res.status === 429) {
+        throw new Error("RATE_LIMIT");
+      }
+      throw new Error("API_ERROR");
+    }
+
+    const data = await res.json();
+    const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+    const parsed = JSON.parse(rawText);
+    const songs = Array.isArray(parsed) ? parsed : [];
+
+    for (const s of songs) {
+      if (s && typeof s.title === "string" && typeof s.artist === "string" && shown.length < COUNT) {
+        addRow({ title: s.title, artist: s.artist, why: typeof s.why === "string" ? s.why : "" });
+      }
+    }
+
+    idle();
+    if (!shown.length) {
+      showLibrary(text, "Gemini's reply couldn't be read, so these are from the built-in list.");
+    } else {
+      $("status").textContent = "Picked by Google Gemini. Click any song to open it on Spotify.";
+    }
+  } catch (e) {
+    if (mine !== run) return;
+    idle();
+    if (e.name === "AbortError") {
+      $("status").textContent = "Stopped.";
+      return;
+    }
+    let why = "Gemini couldn't be reached";
+    if (e.message === "INVALID_KEY") why = "Your Gemini API key looks invalid";
+    else if (e.message === "RATE_LIMIT") why = "Gemini free-tier rate limit hit (wait a moment)";
+    showLibrary(text, why + ", so these are from the built-in list.");
+  }
+}
+
+$("ask").addEventListener("submit", e => {
+  e.preventDefault();
+  if (controller) { controller.abort(); return; }
+  const text = $("vibe").value.trim();
+  if (!text) { $("vibe").focus(); return; }
+  suggest(text);
+  toResults();
+});
+
+function toResults() {
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  $("results").scrollIntoView({ behavior: still ? "auto" : "smooth" });
+}
+
+for (const c of CHIPS) {
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "chip"; b.textContent = c;
+  b.onclick = () => { $("vibe").value = c; suggest(c); toResults(); };
+  $("chips").append(b);
+}
+
+// Equalizer bars along the bottom of the first screen
+for (let i = 0; i < 36; i++) {
+  const bar = document.createElement("span");
+  bar.style.height = 25 + Math.abs(Math.sin(i * 1.7)) * 70 + "%";
+  bar.style.animationDelay = -(i % 7) * 0.23 + "s";
+  $("eq").append(bar);
+}
+
+$("toggle-key").onclick = () => {
+  const box = $("key-box");
+  box.hidden = !box.hidden;
+  if (!box.hidden) {
+    $("api-key").value = getApiKey();
+    $("api-key").focus();
+  }
+};
+
+$("save-key").onclick = () => {
+  const val = $("api-key").value.trim();
+  try { localStorage.setItem("vibe-gemini-key", val); } catch (e) {}
+  $("key-box").hidden = true;
+  updateKeyButton();
+  if (val) suggest(current);
+};
+
+$("clear-key").onclick = () => {
+  try { localStorage.removeItem("vibe-gemini-key"); } catch (e) {}
+  $("api-key").value = "";
+  updateKeyButton();
+};
+
+$("more").onclick = () => suggest(current);
+$("lang").onchange = () => {
+  try { localStorage.setItem("vibe-lang", $("lang").value); } catch (e) {}
+  suggest(current);
+};
+
+$("copy").onclick = () => {
+  const text = current + "\n" + shown.map((s, i) => `${i + 1}. ${s.title} - ${s.artist}`).join("\n");
+  const fallback = () => { const box = $("copybox"); box.value = text; box.hidden = false; box.select(); };
+  if (!navigator.clipboard) return fallback();
+  navigator.clipboard.writeText(text).then(() => { $("copy").textContent = "Copied"; }, fallback);
+};
+
+try { const saved = localStorage.getItem("vibe-lang"); if (LANG_NAMES[saved]) $("lang").value = saved; } catch (e) {}
+updateKeyButton();
+showLibrary("Night study", "An example to start. Type your own moment above.");
+</script>
